@@ -1113,6 +1113,38 @@ function resultCanvases(code,rows){
     return pages;
   });
 }
+/* ജില്ലാ പോയിന്റ് നില — സ്റ്റേജ് + രചന ഒന്നിച്ച് (PDF) */
+function pointCanvases(){
+  var W=1240,H=1754,M=70,S=D.settings,l=standings('all'),pub=pubList().length,tot=D.items.length,fl=document.fonts?document.fonts.load('700 30px "Anek Malayalam"','കല AB').catch(quiet):0;
+  return Promise.all([fl,loadImg(logo())]).then(function(im){
+    var lg=im[1],c=document.createElement('canvas');c.width=W;c.height=H;var x=c.getContext('2d'),y=M;x.fillStyle='#fff';x.fillRect(0,0,W,H);
+    x.fillStyle='#f3edff';x.fillRect(M,y,W-2*M,170);if(lg){var k=120/Math.max(lg.width,lg.height);x.drawImage(lg,M+20,y+25,lg.width*k,lg.height*k);}
+    x.textAlign='center';x.fillStyle='#c1121f';x.font='800 42px '+PF;x.fillText('POINT TABLE — ജില്ലാ പോയിന്റ് നില',W/2,y+56);
+    x.fillStyle='#1d1550';x.font='700 26px '+PF;x.fillText(titleY()+' · '+S.org,W/2,y+98);x.font='500 22px '+PF;x.fillText(metaLine(),W/2,y+132);
+    x.font='600 19px '+PF;x.fillStyle='#5b5478';x.fillText('സ്റ്റേജ് + രചന ഒന്നിച്ച് · ഫലം പ്രഖ്യാപിച്ച ഐറ്റങ്ങൾ: '+pub+' / '+tot,W/2,y+160);y+=170;
+    x.fillStyle='#b4c6e7';x.fillRect(M,y,W-2*M,58);x.fillStyle='#1d1550';x.font='800 30px '+PF;x.fillText('OVERALL CHAMPIONSHIP · ആകെ പോയിന്റ്',W/2,y+40);y+=58;
+    var cols=[['Rank',100,'rank'],['District / ജില്ല',360,'name'],['1st',90,'R1'],['2nd',90,'R2'],['3rd',90,'R3'],['A',80,'A'],['B',80,'B'],['C',80,'C'],['Total Points',130,'points']];
+    x.fillStyle='#ffd966';x.fillRect(M,y,W-2*M,56);x.strokeStyle='#999';x.lineWidth=1.5;x.strokeRect(M,y,W-2*M,56);x.fillStyle='#1a1a1a';x.font='800 22px '+PF;
+    var cx=M;cols.forEach(function(k){x.textAlign=k[2]==='name'?'left':'center';x.fillText(k[0],k[2]==='name'?cx+14:cx+k[1]/2,y+36);cx+=k[1];});y+=56;
+    var rh=l.length>16?52:62;
+    if(!l.length){x.textAlign='center';x.font='600 24px '+PF;x.fillStyle='#666';x.fillText('ഫലം പ്രഖ്യാപിച്ചിട്ടില്ല',W/2,y+60);}
+    l.forEach(function(r){var top=r.rank<=3;if(top){x.fillStyle=['','#fff4c7','#eef1f5','#fbe5d6'][r.rank];x.fillRect(M,y,W-2*M,rh);}
+      var cx=M;cols.forEach(function(k){var v=r[k[2]];x.textAlign=k[2]==='name'?'left':'center';
+        x.font=(k[2]==='name'||k[2]==='points'||k[2]==='rank'?'800 ':'600 ')+(k[2]==='points'?'26px ':'23px ')+PF;x.fillStyle=k[2]==='points'?'#c1121f':k[2]==='rank'&&top?'#a1332a':'#111';
+        if(k[2]==='name')fitFont(x,String(v),k[1]-24,23,15,'800');x.fillText(String(v),k[2]==='name'?cx+14:cx+k[1]/2,y+rh/2+8);
+        x.strokeStyle='#999';x.lineWidth=1;x.strokeRect(cx,y,k[1],rh);cx+=k[1];});y+=rh;});
+    y+=26;x.textAlign='left';x.font='500 18px '+PF;x.fillStyle='#444';
+    x.fillText('പോയിന്റ്: A = '+S.pointA+', B = '+S.pointB+', C = '+S.pointC+((+S.p1||+S.p2||+S.p3)?'  ·  സ്ഥാനത്തിന് അധികം: 1st +'+(+S.p1||0)+', 2nd +'+(+S.p2||0)+', 3rd +'+(+S.p3||0):''),M,y);
+    y+=30;x.fillText('തയ്യാറാക്കിയത്: '+new Date().toLocaleString('en-IN',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'}),M,y);
+    var sy=Math.max(y+140,H-200);x.strokeStyle='#333';x.lineWidth=1.2;[[M,'Prepared by'],[W/2-150,'Verified by'],[W-M-300,'Convener']].forEach(function(s){x.beginPath();x.moveTo(s[0],sy);x.lineTo(s[0]+300,sy);x.stroke();x.textAlign='center';x.font='600 19px '+PF;x.fillStyle='#333';x.fillText(s[1],s[0]+150,sy+30);});
+    x.fillStyle='#666';x.font='500 18px '+PF;x.textAlign='left';x.fillText(S.title+' · '+S.org,M,H-40);
+    return c;
+  });
+}
+function pointPdf(){
+  if(!standings('all').length)return toast('ഫലം പ്രഖ്യാപിച്ചിട്ടില്ല',1);toast('PDF തയ്യാറാക്കുന്നു…');
+  Promise.all([pointCanvases(),lib('jspdf')]).then(function(r){var d=new jspdf.jsPDF({unit:'mm',format:'a4',orientation:'portrait'});d.addImage(r[0].toDataURL('image/jpeg',.93),'JPEG',0,0,210,297);d.save('point-table-districts.pdf');toast('PDF downloaded ✓');},function(e){toast(e.message||'PDF error',1);});
+}
 function resultPdf(code,rows){
   if(!rows.length)return toast('ഫലം ലഭ്യമല്ല',1);toast('PDF തയ്യാറാക്കുന്നു…');
   Promise.all([resultCanvases(code,resOrder(rows)),lib('jspdf')]).then(function(r){var d=new jspdf.jsPDF({unit:'mm',format:'a4',orientation:'portrait'});r[0].forEach(function(c,i){if(i)d.addPage('a4','portrait');d.addImage(c.toDataURL('image/jpeg',.92),'JPEG',0,0,210,297);});d.save(('result-'+code+'-'+iname(code)).replace(/[^A-Za-z0-9ഀ-ൿ]+/g,'-')+'.pdf');toast('PDF downloaded ✓');},function(e){toast(e.message||'PDF error',1);});
@@ -1161,9 +1193,10 @@ P.score=function(v){picker(v,function(c,h){
   $('px').onclick=function(){doPrint('<div class="sheet">'+band('SCORE LIST',c)+tbl(H,sorted())+'</div>');};$('xx').onclick=function(){xlsx('scores-'+c,[H].concat(sorted()));};
 });};
 P.results=function(v){
-  v.innerHTML='<div class="card"><h3>Announce</h3><div class="note">Announce ചെയ്ത ഫലങ്ങൾ മാത്രമേ ലൈവ് റിസൾട്ടിൽ വരൂ.</div><div class="tw"><table class="tb"><thead><tr><th>Item</th><th>Scored</th><th>Status</th><th></th></tr></thead><tbody>'+D.items.map(function(i){var p=D.published[i.code],n=calc(i.code).length;return '<tr><td>'+esc(i.code+' - '+i.name)+'</td><td>'+n+' / '+entries(i.code).length+'</td><td>'+(p?'✅ Announced':'—')+'</td><td><button class="btn sm '+(p?'bad':'gold')+'" data-a="'+esc(i.code)+'"'+(!p&&!n?' disabled':'')+'>'+(p?'Cancel':'Announce')+'</button></td></tr>';}).join('')+'</tbody></table></div></div><div class="card"><label class="f">View Result<select id="rS"><option value="*">പോയിന്റ് നില (ജില്ല)</option>'+iopts()+'</select></label></div><div id="h"></div>';
+  v.innerHTML='<div class="card"><h3>Announce</h3><div class="note">Announce ചെയ്ത ഫലങ്ങൾ മാത്രമേ ലൈവ് റിസൾട്ടിൽ വരൂ.</div><div class="br2" style="margin:0 0 12px"><button class="btn gold" id="ptP">⬇ ജില്ലാ പോയിന്റ് നില PDF (സ്റ്റേജ് + രചന ഒന്നിച്ച്)</button></div><div class="tw"><table class="tb"><thead><tr><th>Item</th><th>Scored</th><th>Status</th><th></th></tr></thead><tbody>'+D.items.map(function(i){var p=D.published[i.code],n=calc(i.code).length;return '<tr><td>'+esc(i.code+' - '+i.name)+'</td><td>'+n+' / '+entries(i.code).length+'</td><td>'+(p?'✅ Announced':'—')+'</td><td><button class="btn sm '+(p?'bad':'gold')+'" data-a="'+esc(i.code)+'"'+(!p&&!n?' disabled':'')+'>'+(p?'Cancel':'Announce')+'</button></td></tr>';}).join('')+'</tbody></table></div></div><div class="card"><label class="f">View Result<select id="rS"><option value="*">പോയിന്റ് നില — ജില്ല (സ്റ്റേജ് + രചന ഒന്നിച്ച്)</option>'+iopts()+'</select></label></div><div id="h"></div>';
   v.onclick=function(e){var c=e.target.dataset.a;if(!c)return;var m={};m[c]=D.published[c]?null:pubRows(c);save('publish',{map:m},m[c]?'Result announced ✓':'Cancelled').then(function(){go('results');}).catch(quiet);};
-  function draw(){var c=$('rS').value;out($('h'),'<div class="sheet">'+(c==='*'?band('POINT TABLE')+tbl(['Rank','District','1st','2nd','3rd','A','B','C','Points'],standings('all').map(function(r){return [r.rank,r.name,r.R1,r.R2,r.R3,r.A,r.B,r.C,r.points];})):band('RESULT',c)+tbl(['Position','Reg No','Code','Name','School','District','Total','Grade','Points'],resOrder(calc(c)).map(function(r){return [posLabel(r),r.regNo,r.code,(r.members||[r.name]).join(', '),r.school,r.sd,r.total,r.grade||'-',r.pts];})))+'</div>',c==='*'?'point-table':'result-'+c);if(c!=='*'){var bb=document.createElement('button');bb.className='btn';bb.textContent='⬇ Result PDF (Download)';bb.onclick=function(){resultPdf(c,calc(c));};$('h').querySelector('.br2').appendChild(bb);}}
+  function draw(){var c=$('rS').value;out($('h'),'<div class="sheet">'+(c==='*'?band('POINT TABLE')+tbl(['Rank','District','1st','2nd','3rd','A','B','C','Total Points'],standings('all').map(function(r){return [r.rank,r.name,r.R1,r.R2,r.R3,r.A,r.B,r.C,r.points];})):band('RESULT',c)+tbl(['Position','Reg No','Code','Name','School','District','Total','Grade','Points'],resOrder(calc(c)).map(function(r){return [posLabel(r),r.regNo,r.code,(r.members||[r.name]).join(', '),r.school,r.sd,r.total,r.grade||'-',r.pts];})))+'</div>',c==='*'?'point-table':'result-'+c);if(c==='*'){var pb=document.createElement('button');pb.className='btn';pb.textContent='⬇ ജില്ലാ പോയിന്റ് നില PDF (സ്റ്റേജ് + രചന)';pb.onclick=pointPdf;$('h').querySelector('.br2').appendChild(pb);}if(c!=='*'){var bb=document.createElement('button');bb.className='btn';bb.textContent='⬇ Result PDF (Download)';bb.onclick=function(){resultPdf(c,calc(c));};$('h').querySelector('.br2').appendChild(bb);}}
+  $('ptP').onclick=pointPdf;
   $('rS').onchange=draw;draw();
 };
 P.items=function(v){
